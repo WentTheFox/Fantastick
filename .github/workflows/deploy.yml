@@ -2,7 +2,7 @@
 #
 # The image is built by images.yml on every push to main; the Rathalos cluster's Argo CD pins the newest one, but production is only
 # changed on purpose. Running this workflow is that purpose: GitHub sends a signed `workflow_run` webhook (event `workflow_run`, action
-# `requested`) to the receiver in the cluster (https://webhook.hammertime.cyou, Rathalos repo platform/deploy-hook). The receiver checks the
+# `requested`) to the receiver in the cluster (https://webhook.went.tf, Rathalos repo platform/deploy-hook). The receiver checks the
 # signature, that this is the Deploy workflow started by hand (workflow_dispatch) on main, and then asks Argo CD to sync the Application
 # `fantastick-prod` (the same as pressing Sync in the Argo CD UI, including the migrate hook where the app has one). It cannot choose an image,
 # revision or application. Nothing is stored in GitHub Actions secrets and no deployment record or environment is created: the job below

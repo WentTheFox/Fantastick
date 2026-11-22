@@ -1,7 +1,7 @@
 name: Publish container image
 
 # Publishes the image, multi-arch, to ghcr.io/wentthefox/fantastick for EVERY push to main, tagged <sha7> and sha-<sha7>.
-# There are no version tags, no `latest` and no git tags: the commit is the version. One image serves both processes
+# There are no version tags, no git tags (`latest` is a moving convenience tag, deployments pin sha-<sha7>): the commit is the version. One image serves both processes
 # (App: build/src/index.js, QueueWorker: build/src/queue-worker.js) and the one-off migration job.
 #
 # Each architecture is built natively on its own runner (no qemu), pushed as <sha7>-<arch>, then merged into one multi-arch
@@ -96,4 +96,5 @@ jobs:
           repo=$(echo "ghcr.io/${GITHUB_REPOSITORY_OWNER}/${GITHUB_REPOSITORY#*/}" | tr '[:upper:]' '[:lower:]')
           sha="${GITHUB_SHA:0:7}"
           docker buildx imagetools inspect "$repo:$sha" > /dev/null
+          docker buildx imagetools create -t "$repo:latest" "$repo:$sha"
           docker buildx imagetools create -t "$repo:sha-$sha" "$repo:$sha"

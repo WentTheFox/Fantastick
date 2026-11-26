@@ -45,7 +45,16 @@ export const visibleStickerSelect = {
 
 export type VisibleSticker = Prisma.StickerGetPayload<{ select: typeof visibleStickerSelect }>;
 
-export const normalizeSearchQuery = (query: string) => query.trim().toLowerCase();
+/**
+ * Normalises typed text, including a full autocomplete suggestion pasted or submitted as free
+ * text ("name:🤭#53 dbleki/chuckle (Pack - https://…)"): a leading "name:" option label is
+ * dropped and whitespace is collapsed.
+ */
+export const normalizeSearchQuery = (query: string) => query
+  .trim()
+  .replace(/^name:\s*/i, '')
+  .replace(/\s+/g, ' ')
+  .toLowerCase();
 
 export const toStickerSearchMatch = (sticker: VisibleSticker): StickerSearchMatch => ({
   id: sticker.id,
@@ -55,8 +64,14 @@ export const toStickerSearchMatch = (sticker: VisibleSticker): StickerSearchMatc
   packDisplayName: getPackDisplayName(sticker.pack),
 });
 
-export const matchesSearchQuery = (match: Pick<StickerSearchMatch, 'displayName'>, normalizedQuery: string) => (
-  !normalizedQuery || match.displayName.toLowerCase().includes(normalizedQuery)
+/**
+ * Matches the sticker's display name, or the full "name (pack)" label the autocomplete shows
+ * (so a suggestion typed back verbatim, even one cut at 100 characters, still resolves).
+ */
+export const matchesSearchQuery = (match: Pick<StickerSearchMatch, 'displayName' | 'packDisplayName'>, normalizedQuery: string) => (
+  !normalizedQuery
+  || match.displayName.toLowerCase().includes(normalizedQuery)
+  || `${match.displayName} (${match.packDisplayName})`.replace(/\s+/g, ' ').toLowerCase().includes(normalizedQuery)
 );
 
 /**

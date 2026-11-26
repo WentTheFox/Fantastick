@@ -35,6 +35,15 @@ describe('searchStickersInPostgres', () => {
     expect(result.map(match => match.displayName)).toEqual(['👋#3 wave']);
   });
 
+  it('resolves a full autocomplete label, with name: prefix and pack suffix', async () => {
+    const { db, context } = buildContext();
+    db.sticker.findMany.mockResolvedValue([row('t', 'dbleki/chuckle', 52, { emoji: '🤭', order: 52 }), row('u', 'other', 0)]);
+
+    const result = await searchStickersInPostgres(context, interaction, { query: 'name:🤭#53 dbleki/chuckle (My pack)' });
+
+    expect(result.map(match => match.id)).toEqual(['t']);
+  });
+
   it('ranks matches by the requesting user\'s usage count, most-used first', async () => {
     const { context } = buildContext([{ stickerId: 'a', count: 1 }, { stickerId: 'c', count: 5 }]);
 

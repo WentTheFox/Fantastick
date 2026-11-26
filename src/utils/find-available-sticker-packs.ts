@@ -9,8 +9,7 @@ export type AvailableStickerPack = Pick<Pack, 'id' | 'name' | 'public' | 'nsfw' 
 
 /**
  * The single definition of which packs a user may see: their own, plus public ones, never
- * deleted, and NSFW only when the command allows it. The OpenSearch path mirrors this in its
- * query filter and re-applies it against Postgres before returning anything.
+ * deleted, and NSFW only when the command allows it.
  */
 export const getAvailablePackWhere = (userId: string, nsfw: boolean): PackWhereInput => ({
   OR: [

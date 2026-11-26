@@ -6,8 +6,7 @@ import { getFormattedStickerName } from '../get-formatted-sticker-name.js';
 import { getNonNsfwStickerFilter } from '../get-non-nsfw-sticker-filter.js';
 
 /**
- * Everything the OpenSearch and Postgres sticker searches have in common, so that both return
- * the same stickers in the same order: the visibility rules, the shape of a result, the
+ * What the sticker search is made of: the visibility rules, the shape of a result, the
  * query matching and the ranking.
  */
 export interface StickerSearchMatch {

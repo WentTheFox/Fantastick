@@ -1,5 +1,4 @@
 import { MessageFlags } from 'discord-api-types/v10';
-import { createSearchableStore } from '../../services/searchable-store.js';
 import { EmojiCharacters } from '../../constants/emoji-characters.js';
 import { ModalHandler } from '../../types/bot-interaction.js';
 import { deleteStickerFile } from '../../utils/delete-sticker-file.js';
@@ -41,12 +40,12 @@ export const deletePackModalHandler: ModalHandler = async (interaction, context,
 
   try {
     const now = new Date();
-    await createSearchableStore(context).transaction(async (store) => {
-      await store.sticker.updateMany({
+    await context.db.$transaction(async (tx) => {
+      await tx.sticker.updateMany({
         where: { packId: pack.id, deletedAt: null },
         data: { deletedBy: user.id, deletedAt: now },
       });
-      await store.pack.update({
+      await tx.pack.update({
         where: { id: pack.id },
         data: { deletedBy: user.id, deletedAt: now },
       });

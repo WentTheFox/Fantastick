@@ -13,8 +13,8 @@ import {
 } from './visible-stickers.js';
 
 /**
- * Sticker search straight from Postgres: the source of truth, and the fallback whenever
- * OpenSearch is disabled or unavailable. Returns exactly what the OpenSearch path would.
+ * Sticker search straight from Postgres, the source of truth: the caller's most-used
+ * matches first, then by sticker order, then id.
  */
 export const searchStickersInPostgres = async (context: Pick<InteractionContext, 'db'>, interaction: CommandInteraction | AutocompleteInteraction, { nsfw = false, excludeImported = false, query = '', limit = defaultSearchLimit }: Partial<StickerSearchOptions> = {}): Promise<StickerSearchMatch[]> => {
   const { db } = context;

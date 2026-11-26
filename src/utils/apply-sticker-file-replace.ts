@@ -1,5 +1,4 @@
 import { MessageFlags } from 'discord-api-types/v10';
-import { createSearchableStore } from '../services/searchable-store.js';
 import { Readable } from 'node:stream';
 import { ReplaceStickerModalCustomIds } from '../constants/edit-sticker-modal-fields.js';
 import { env } from '../env.js';
@@ -99,7 +98,7 @@ export const applyStickerFileReplace = async (
     url: sticker.url,
     nsfwOverride: sticker.nsfwOverride,
   };
-  const updatedSticker = await createSearchableStore(context).sticker.update({
+  const updatedSticker = await context.db.sticker.update({
     where: { id: sticker.id },
     data: {
       url: stickerUrl,

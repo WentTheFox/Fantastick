@@ -1,17 +1,23 @@
 minimumReleaseAge: 20160
 minimumReleaseAgeExclude:
   - '@went.tf/discord-bot-framework'
+  # Security fix below (exact version, still inside the 14-day window when pinned)
+  - 'cross-spawn@7.1.1'
 
 # Security fixes that the parent packages' own version ranges don't yet reach. Each pin is
 # for a published patched release; drop an override once its parent depends on a fixed range.
 #   basic-ftp (pm2 > proxy-agent > get-uri), deepmerge-ts (prisma > @prisma/config),
-#   js-yaml (pm2), mysql2 (prisma > @prisma/dev), shell-quote (concurrently)
+#   js-yaml (pm2), mysql2 (prisma > @prisma/dev), shell-quote (concurrently),
+#   cross-spawn (foreground-child), effect (prisma > @prisma/config), ws (pm2 > @pm2/js-api)
 overrides:
   basic-ftp: ^6.2.1
+  cross-spawn: 7.1.1
   deepmerge-ts: ^8.0.2
+  effect: 3.22.1
   js-yaml@4: ^4.3.2
   mysql2: ^3.24.1
   shell-quote: ^1.11.0
+  ws: 8.23.1
 
 allowBuilds:
   '@prisma/engines': true

@@ -25,3 +25,7 @@ It matters beyond style: the commit subject should start lower-case (commitlint 
 - Volume: `/app/fs` (sticker files when `UPLOAD_API_ENABLED=false`) must be shared by App and QueueWorker (ReadWriteMany, or both pods on one node), writable by uid 1000.
 - External services: Postgres database `fantastick`; sticker search runs in Postgres (an optional OpenSearch index was removed 2026-11-26); no Valkey or mail; outbound Discord and Telegram APIs.
 - Deploy: `.github/workflows/deploy.yml` (manual) asks Argo CD to sync `fantastick-prod`.
+
+# Local development
+
+Local dev secrets come from OpenBao (`secret/fantastick/dev`, AppRole credentials in `~/.config/openbao/fantastick`): `pnpm dev`, `pnpm dev:app`, and `pnpm dev:queue` run through `setup/dev/with-secrets.sh`; there is no `.env` file. Run one-off commands with `setup/dev/with-secrets.sh <command>`.

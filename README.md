@@ -91,12 +91,18 @@ $ pnpm dev
 ```
 
 This runs the bot directly from TypeScript source via `tsx`, skipping the
-`tsc` build step. Set `DEV_WATCH=true` in `.env` to additionally hot-reload
+`tsc` build step. Set `DEV_WATCH=true` to additionally hot-reload
 command/component handler implementations as you edit them, without
 restarting the process or re-registering slash commands with Discord — see
 `@wentthefox-org/discord-bot-framework`'s `/dev` docs for how this works and
 its limitations (e.g. changing a command's name/options/description still
 needs a restart).
+
+Local dev secrets come from OpenBao (`secret/fantastick/dev`, AppRole
+credentials in `~/.config/openbao/fantastick`): `pnpm dev` runs the app and
+queue worker scripts through `setup/dev/with-secrets.sh`, so there is no
+`.env` file. Run one-off commands with the same wrapper, e.g.
+`setup/dev/with-secrets.sh pnpm exec prisma migrate deploy`.
 
 ## Frequently Asked Questions
 

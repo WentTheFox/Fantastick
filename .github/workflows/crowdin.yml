@@ -15,6 +15,10 @@ on:
         description: 'Approve the uploaded translations automatically'
         type: boolean
         default: false
+      debug:
+        description: 'Print Crowdin project/file/string state after syncing'
+        type: boolean
+        default: false
 
 jobs:
   synchronize-with-crowdin:
@@ -42,3 +46,30 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CROWDIN_PROJECT_ID: ${{ vars.CROWDIN_PROJECT_ID }}
           CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+
+      - name: Inspect Crowdin state (manual debug)
+        if: ${{ inputs.debug == true }}
+        env:
+          CROWDIN_PROJECT_ID: ${{ vars.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+        run: |
+          set -uo pipefail
+          api="https://api.crowdin.com/api/v2/projects/$CROWDIN_PROJECT_ID"
+          auth="Authorization: Bearer $CROWDIN_PERSONAL_TOKEN"
+          echo '--- project ---'
+          curl -sS -H "$auth" "$api" | jq '{name: .data.name, sourceLanguageId: .data.sourceLanguageId, targetLanguageIds: .data.targetLanguageIds}'
+          echo '--- languages ---'
+          curl -sS -H "$auth" "$api/languages?limit=500" | jq -r '.data[].data | "\(.id)\t\(.locale)\t\(.twoLettersCode)"'
+          echo '--- branches ---'
+          curl -sS -H "$auth" "$api/branches?limit=100" | jq -r '.data[].data | "\(.id)\t\(.name)"'
+          echo '--- files ---'
+          curl -sS -H "$auth" "$api/files?limit=100" | jq -r '.data[].data | "\(.id)\t\(.branchId)\t\(.path)"'
+          branch_id=$(curl -sS -H "$auth" "$api/branches?limit=100" | jq -r '.data[].data | select(.name=="main") | .id' | head -n1)
+          file_id=$(curl -sS -H "$auth" "$api/files?limit=100" | jq -r '.data[].data | select(.branchId=='"$branch_id"') | .id' | head -n1)
+          echo "--- strings for branch=$branch_id file=$file_id ---"
+          curl -sS -H "$auth" "$api/strings?limit=500&branchId=$branch_id&fileId=$file_id" > /tmp/strings.json
+          jq -r '.data[].data | select(.key | test("nameLabel|nameDescription|importedSuggested|importedStickerNote")) | "\(.id)\t\(.key)\t\(.text)"' /tmp/strings.json
+          hu_lang=$(curl -sS -H "$auth" "$api/languages?limit=500" | jq -r '.data[].data | select(.locale=="hu" or .locale=="hu-HU") | .id' | head -n1)
+          ids=$(jq -r '.data[].data | select(.key | test("nameLabel|nameDescription|importedSuggested|importedStickerNote")) | .id' /tmp/strings.json | paste -sd, -)
+          echo "--- hu translations lang=$hu_lang ids=$ids ---"
+          curl -sS -H "$auth" "$api/translations?limit=500&languageId=$hu_lang&stringIds=$ids" | jq -r '.data[]? | .data | "\(.stringId)\t\(.text)\t\(.approvalStatus // .status // "")"'

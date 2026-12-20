@@ -5,6 +5,16 @@ on:
     branches: [ main ]
   schedule:
     - cron: '0 9 * * 1'
+  workflow_dispatch:
+    inputs:
+      upload_translations:
+        description: 'Upload existing translations to Crowdin before downloading'
+        type: boolean
+        default: false
+      auto_approve_imported:
+        description: 'Approve the uploaded translations automatically'
+        type: boolean
+        default: false
 
 jobs:
   synchronize-with-crowdin:
@@ -19,6 +29,8 @@ jobs:
       - uses: crowdin/github-action@52aa776766211d83d975df51f3b9c53c2f8ba35f # v2.16.3
         with:
           upload_sources: true
+          upload_translations: ${{ inputs.upload_translations == true }}
+          auto_approve_imported: ${{ inputs.auto_approve_imported == true }}
           download_translations: true
           localization_branch_name: l10n_main
           crowdin_branch_name: main

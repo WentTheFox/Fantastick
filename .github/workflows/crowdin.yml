@@ -87,4 +87,8 @@ jobs:
             head -c 500 /tmp/export.json || true
             echo
             grep -ao 'Matrica címkéi[^"]*\|Sticker tags[^"]*\|importedSuggested[^,]*' /tmp/export.json | head -20 || true
+            jq -S . /tmp/export.json > /tmp/export.norm.json
+            jq -S . src/locales/hu/translation.json > /tmp/main.norm.json
+            echo '--- export vs main hu diff ---'
+            diff -u /tmp/main.norm.json /tmp/export.norm.json | head -80 || true
           fi

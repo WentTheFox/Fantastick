@@ -15,10 +15,6 @@ on:
         description: 'Approve the uploaded translations automatically'
         type: boolean
         default: false
-      debug:
-        description: 'Print Crowdin project/file/string state after syncing'
-        type: boolean
-        default: false
 
 jobs:
   synchronize-with-crowdin:
@@ -46,49 +42,3 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CROWDIN_PROJECT_ID: ${{ vars.CROWDIN_PROJECT_ID }}
           CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
-
-      - name: Inspect Crowdin state (manual debug)
-        if: ${{ inputs.debug == true }}
-        env:
-          CROWDIN_PROJECT_ID: ${{ vars.CROWDIN_PROJECT_ID }}
-          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
-        run: |
-          set -uo pipefail
-          api="https://api.crowdin.com/api/v2/projects/$CROWDIN_PROJECT_ID"
-          auth="Authorization: Bearer $CROWDIN_PERSONAL_TOKEN"
-          echo '--- project ---'
-          curl -sS -H "$auth" "$api" | jq '{name: .data.name, sourceLanguageId: .data.sourceLanguageId, targetLanguageIds: .data.targetLanguageIds}' || true
-          echo '--- branches ---'
-          curl -sS -H "$auth" "$api/branches?limit=100" | tee /tmp/branches.json | jq -r '.data[]?.data | "\(.id)\t\(.name)"' || true
-          echo '--- files ---'
-          curl -sS -H "$auth" "$api/files?limit=100" | tee /tmp/files.json | jq -r '.data[]?.data | "\(.id)\t\(.branchId)\t\(.path)"' || true
-          branch_id=$(jq -r '.data[]?.data | select(.name=="main") | .id' /tmp/branches.json | head -n1)
-          file_id=$(jq -r '.data[]?.data | select(.branchId=='"${branch_id:-null}"') | .id' /tmp/files.json | head -n1)
-          echo "--- strings for branch=$branch_id file=$file_id ---"
-          curl -sS -H "$auth" "$api/strings?limit=500&fileId=$file_id" > /tmp/strings.json
-          jq -r '.data[]? | .data | select(.identifier | test("nameLabel|nameDescription|importedSuggested|importedStickerNote")) | "\(.id)\t\(.identifier)\t\(.text)"' /tmp/strings.json || true
-          ids=$(jq -r '.data[]?.data | select(.identifier | test("nameLabel|nameDescription|importedSuggested|importedStickerNote")) | .id' /tmp/strings.json | paste -sd, -)
-          echo "--- hu translations ids=$ids ---"
-          curl -sS -H "$auth" "$api/languages/hu/translations?limit=500&fileId=$file_id&stringIds=$ids" | tee /tmp/translations.json | jq -r '.data[]? | .data | "\(.stringId)\t\(.text // .translation // "")\t\(.approvalStatus // .status // "")"' || true
-          echo "--- raw translations ---"
-          head -c 1500 /tmp/translations.json || true
-          echo
-          echo "--- approvals (hu, file) ---"
-          curl -sS -H "$auth" "$api/approvals?limit=500&languageId=hu&fileId=$file_id" > /tmp/approvals.json
-          jq -r '[.data[]?.data | .stringId] | length' /tmp/approvals.json || true
-          jq -r '.data[]? | .data | select(.stringId==3038 or .stringId==6415 or .stringId==8725 or .stringId==8727 or .stringId==8733) | "\(.stringId)\t\(.translationId)"' /tmp/approvals.json || true
-          echo "--- direct export build ---"
-          curl -sS -X POST -H "$auth" -H 'Content-Type: application/json' -d '{"targetLanguageId":"hu"}' "$api/translations/builds/files/$file_id" > /tmp/build.json
-          cat /tmp/build.json || true
-          echo
-          url=$(jq -r '.data.url // empty' /tmp/build.json)
-          if [ -n "$url" ]; then
-            curl -sSL "$url" -o /tmp/export.json
-            head -c 500 /tmp/export.json || true
-            echo
-            grep -ao 'Matrica címkéi[^"]*\|Sticker tags[^"]*\|importedSuggested[^,]*' /tmp/export.json | head -20 || true
-            jq -S . /tmp/export.json > /tmp/export.norm.json
-            jq -S . src/locales/hu/translation.json > /tmp/main.norm.json
-            echo '--- export vs main hu diff ---'
-            diff -u /tmp/main.norm.json /tmp/export.norm.json | head -80 || true
-          fi

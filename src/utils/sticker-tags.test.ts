@@ -5,7 +5,7 @@ describe('sticker tags', () => {
   it('splits comma-separated tags, lowercases them, turns whitespace into underscores and dedupes', () => {
     expect(normalizeStickerNameInput('  Happy  Cat , funny, happy_cat, , TOP dog ')).toEqual({
       tags: ['happy_cat', 'funny', 'top_dog'],
-      name: 'happy_cat, funny, top_dog',
+      name: 'happy_cat,funny,top_dog',
     });
   });
 

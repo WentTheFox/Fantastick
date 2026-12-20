@@ -67,9 +67,9 @@ describe('searchStickersInPostgres', () => {
 
   it('resolves a full autocomplete label, with name: prefix and pack suffix', async () => {
     const { db, context } = buildContext();
-    db.sticker.findMany.mockResolvedValue([row('t', 'dbleki, chuckle', 52, { emoji: '🤭', order: 52 }), row('u', 'other', 0)]);
+    db.sticker.findMany.mockResolvedValue([row('t', 'dbleki,chuckle', 52, { emoji: '🤭', order: 52 }), row('u', 'other', 0)]);
 
-    const result = await searchStickersInPostgres(context, interaction, { query: 'name:🤭#53 dbleki, chuckle (My pack)' });
+    const result = await searchStickersInPostgres(context, interaction, { query: 'name:🤭#53 dbleki,chuckle (My pack)' });
 
     expect(result.map(match => match.id)).toEqual(['t']);
   });

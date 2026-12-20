@@ -4,9 +4,9 @@ import { getFormattedStickerName } from './get-formatted-sticker-name.js';
 describe('getFormattedStickerName', () => {
   it('should return the name of regular stickers verbatim', () => {
     expect(getFormattedStickerName({
-      name: 'party_parrot, funny',
+      name: 'party_parrot,funny',
       telegramSticker: null,
-    })).toEqual('party_parrot, funny');
+    })).toEqual('party_parrot,funny');
   });
 
   it('should derive the display name of imported stickers from the emoji and 1-based position', () => {

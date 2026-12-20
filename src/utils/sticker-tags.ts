@@ -23,10 +23,13 @@ export const parseStickerTags = (input: string) => {
   return tags;
 };
 
-/** The canonical sticker name is the comma-joined list of its normalised tags. */
+/**
+ * The canonical sticker name is the compact comma-joined list of its normalised
+ * tags (no spaces after commas, to stay within Discord UI string length limits).
+ */
 export const normalizeStickerNameInput = (input: string) => {
   const tags = parseStickerTags(input);
-  return { tags, name: tags.join(', ') };
+  return { tags, name: tags.join(',') };
 };
 
 /**

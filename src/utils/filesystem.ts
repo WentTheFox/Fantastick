@@ -3,6 +3,7 @@ import path from 'node:path';
 import { Readable, Stream } from 'node:stream';
 import { LoggerContext } from '../types/contexts/logger.context.js';
 import { streamToBuffer } from './stream-to-buffer.js';
+import { env } from '../env.js';
 import { isUploadApiEnabled, uploadFile } from './upload-api.js';
 
 export interface SaveStickerInput {
@@ -106,4 +107,19 @@ export const getStickerFilePathFromUrl = (url: string): StickerFileLocation | nu
   }
 
   return getStickerFilePathFromFileName(url.substring(fsUrlPrefix.length));
+};
+
+/** Reads a sticker's bytes from local storage or its remote upload URL. */
+export const readStickerFileBuffer = async (url: string): Promise<Buffer> => {
+  const location = getStickerFilePathFromUrl(url);
+  if (location) {
+    return fs.promises.readFile(location.filePath);
+  }
+  const response = await fetch(url, {
+    headers: { 'User-Agent': env.UA_STRING },
+  });
+  if (!response.ok) {
+    throw new Error(`Failed to fetch sticker file ${url}: HTTP ${response.status} ${response.statusText}`);
+  }
+  return Buffer.from(await response.arrayBuffer());
 };

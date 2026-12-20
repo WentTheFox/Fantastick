@@ -9,6 +9,7 @@ import { EditableSticker } from '../types/editable-sticker.js';
 import { getFormattedStickerName } from './get-formatted-sticker-name.js';
 import { truncateToMaximumLength } from './messaging.js';
 import { EditStickerMetadataModalCustomIds, EditStickerRatingOption } from '../constants/edit-sticker-modal-fields.js';
+import { getEmojiTags } from './emoji-tags.js';
 
 // The name/description/rating-only edit modal used by /edit-sticker-metadata — file and
 // URL replacement live in the separate /replace-sticker command instead, since a modal
@@ -16,6 +17,12 @@ import { EditStickerMetadataModalCustomIds, EditStickerRatingOption } from '../c
 export const getEditStickerMetadataModalContent = (t: TFunction, sticker: EditableSticker) => {
   const isImportedSticker = sticker.telegramStickerId !== null;
   const formattedStickerName = getFormattedStickerName(sticker);
+  // Older imported stickers may still have a blank label: prefill the tags implied
+  // by their Telegram emoji so keeping them is a single submit.
+  const suggestedName = isImportedSticker && sticker.name.length === 0 && sticker.telegramSticker
+    ? getEmojiTags(sticker.telegramSticker.emoji).join(',')
+    : '';
+  const nameValue = sticker.name || suggestedName;
 
   return {
     title: truncateToMaximumLength(t('commands.edit-sticker-metadata.components.editStickerMetadataModalTitle', { name: formattedStickerName }), MODAL_TITLE_MAX_LENGTH),
@@ -30,14 +37,16 @@ export const getEditStickerMetadataModalContent = (t: TFunction, sticker: Editab
         {
           type: ComponentType.Label as const,
           label: t('commands.edit-sticker-metadata.components.importedNameLabel'),
-          description: t('commands.edit-sticker-metadata.components.importedNameDescription'),
+          description: suggestedName.length > 0
+            ? t('commands.edit-sticker-metadata.components.importedSuggestedNameDescription')
+            : t('commands.edit-sticker-metadata.components.importedNameDescription'),
           component: {
             type: ComponentType.TextInput,
             customId: EditStickerMetadataModalCustomIds.NAME_INPUT,
             style: TextInputStyle.Short,
             maxLength: stickerNameOptionMeta.max_length,
             required: false,
-            value: sticker.name || undefined,
+            value: nameValue || undefined,
           } as TextInputComponentData,
         },
       ] : [

@@ -194,6 +194,7 @@
         "importedStickerNote": "This sticker was imported from Telegram, so its emojis, position and image are managed by the import and cannot be changed here.",
         "importedNameLabel": "Matrica címkéi (opcionális)",
         "importedNameDescription": "Opcionális, vesszővel elválasztott címkék, hogy könnyebben megtaláld ezt a matricát. Hagyd üresen, ha csak emoji és pozíció alapján szeretnéd keresni.",
+        "importedSuggestedNameDescription": "A matrica Telegram emojijából származó javasolt címkék előre ki vannak töltve. Módosítsd vagy töröld őket mentés előtt, illetve hagyd üresen, ha csak emoji és pozíció alapján szeretnéd keresni.",
         "ratingChoiceLabel": "Matrica tartalmi besorolása",
         "ratingChoiceDescription": "Felülbírálja a csomag tartalmi besorolását, kizárólag ennél a matricánál.",
         "ratingDefaultLabel": "Csomag alapértelmezés",

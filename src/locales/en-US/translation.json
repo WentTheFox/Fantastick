@@ -194,6 +194,7 @@
         "importedStickerNote": "This sticker was imported from Telegram, so its emojis, position and image are managed by the import and cannot be changed here.",
         "importedNameLabel": "Sticker tags (optional)",
         "importedNameDescription": "Optional comma-separated tags to make this sticker easier to find. Leave blank to search only by emoji and position.",
+        "importedSuggestedNameDescription": "Suggested tags from this sticker's Telegram emoji are pre-filled. Adjust or clear them before saving, or leave blank to search only by emoji and position.",
         "ratingChoiceLabel": "Sticker content rating",
         "ratingChoiceDescription": "Overrides the pack's content rating for this sticker only.",
         "ratingDefaultLabel": "Pack default",

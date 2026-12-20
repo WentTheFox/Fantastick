@@ -19,16 +19,19 @@ import {
 } from '../../utils/convert-sticker-to-gif.js';
 import { createDb } from '../../utils/create-db.js';
 import { deleteStickerFile } from '../../utils/delete-sticker-file.js';
-import { saveStickerFile, SaveStickerInput } from '../../utils/filesystem.js';
+import { getEmojiTags } from '../../utils/emoji-tags.js';
+import { readStickerFileBuffer, saveStickerFile } from '../../utils/filesystem.js';
 import { getEmojiIdMap } from '../../utils/get-emoji-id-map.js';
 import { getFormattedStickerName } from '../../utils/get-formatted-sticker-name.js';
 import { getPackNsfwEmoji } from '../../utils/get-pack-nsfw-emoji.js';
 import { getPackVisibilityEmoji } from '../../utils/get-pack-visibility-emoji.js';
 import { mapStickersToGalleryItems } from '../../utils/map-stickers-to-gallery-items.js';
 import { emoji } from '../../utils/messaging.js';
+import { computePerceptualHash } from '../../utils/perceptual-hash.js';
 import { resolveStickerNsfw } from '../../utils/resolve-sticker-nsfw.js';
 import { rest } from '../../utils/rest.js';
 import { getStickerTagsNestedCreate } from '../../utils/sticker-tags.js';
+import { findReusableStickerTags, StickerTagSource } from '../../utils/sticker-tag-reuse.js';
 import { streamToBuffer } from '../../utils/stream-to-buffer.js';
 import { deleteUploadedFile } from '../../utils/upload-api.js';
 import {
@@ -162,11 +165,24 @@ export const telegramImportQueueHandler = (logger: NestableLogger): QueueHandler
   const createTelegramStickerRecords: Parameters<typeof db.telegramSticker.create>[0][] = [];
   const updateTelegramStickerRecords: Parameters<typeof db.telegramSticker.update>[0][] = [];
   const createdFiles: { filePath: string | null; deleteUrl: string | null }[] = [];
+  // Sticker ids whose Telegram emoji changed, so existing auto-derived tags can follow
+  const emojiRefreshes = new Map<string, { oldEmoji: string; newEmoji: string }>();
   let completed = 0;
   let failedCount = 0;
   let skippedAnimatedCount = 0;
   let tgsConversionDisabled = false;
   let webmConversionDisabled = false;
+  let perceptualHashDisabled = false;
+  const handlePerceptualHashError = (e: unknown, message: string) => {
+    if (isFfmpegUnavailableError(e)) {
+      if (!perceptualHashDisabled) {
+        perceptualHashDisabled = true;
+        logger.warn('ffmpeg is unavailable, sticker perceptual hashing disabled for this import');
+      }
+      return;
+    }
+    logger.warn(message, e);
+  };
   const buildAnimatedSkipNote = () => (tgsConversionDisabled || webmConversionDisabled)
     ? `\n-# ${EmojiCharacters.WARNING_SIGN} Animated sticker conversion unavailable (ffmpeg/Chromium not found) — ${skippedAnimatedCount} skipped so far`
     : '';
@@ -213,10 +229,28 @@ export const telegramImportQueueHandler = (logger: NestableLogger): QueueHandler
       },
     });
     if (existing) {
+      const updateData: { emoji?: string; order?: number; deletedAt?: null; perceptualHash?: string } = {};
       if (existing.deletedAt !== null || existing.emoji !== sticker.emoji || existing.order !== order) {
+        updateData.emoji = sticker.emoji;
+        updateData.order = order;
+        updateData.deletedAt = null;
+        if (existing.emoji !== sticker.emoji) {
+          emojiRefreshes.set(existing.id, { oldEmoji: existing.emoji, newEmoji: sticker.emoji });
+        }
+      }
+      // Backfill hashes for stickers imported before hash reuse existed, so they
+      // can act as tag sources and get suggestions later.
+      if (existing.perceptualHash === null && !perceptualHashDisabled) {
+        try {
+          updateData.perceptualHash = await computePerceptualHash(await readStickerFileBuffer(existing.url));
+        } catch (e) {
+          handlePerceptualHashError(e, `Failed to compute perceptual hash for existing sticker ${existing.id}`);
+        }
+      }
+      if (Object.keys(updateData).length > 0) {
         updateTelegramStickerRecords.push({
           where: { id: existing.id },
-          data: { emoji: sticker.emoji, order, deletedAt: null },
+          data: updateData,
         });
       }
       completed++;
@@ -249,7 +283,7 @@ export const telegramImportQueueHandler = (logger: NestableLogger): QueueHandler
     });
 
     let fileName: string;
-    let data: SaveStickerInput['data'];
+    let data: Buffer;
     try {
       if (sticker.is_animated) {
         data = await convertTgsToGif({ logger }, renderer!, await streamToBuffer(fileRequest.response));
@@ -259,7 +293,7 @@ export const telegramImportQueueHandler = (logger: NestableLogger): QueueHandler
         data = converted.buffer;
         fileName = `sticker.${converted.extension}`;
       } else {
-        data = fileRequest.response;
+        data = await streamToBuffer(fileRequest.response);
         fileName = 'sticker.webp';
       }
     } catch (e) {
@@ -282,6 +316,15 @@ export const telegramImportQueueHandler = (logger: NestableLogger): QueueHandler
       return;
     }
 
+    let perceptualHash: string | null = null;
+    if (!perceptualHashDisabled) {
+      try {
+        perceptualHash = await computePerceptualHash(data);
+      } catch (e) {
+        handlePerceptualHashError(e, `Failed to compute perceptual hash for sticker ${sticker.file_id} (#${order})`);
+      }
+    }
+
     const { stickerFileId: telegramStickerId, filePath, stickerUrl, deleteUrl } = await saveStickerFile({ logger }, {
       fileId: sticker.file_id,
       fileName,
@@ -298,6 +341,7 @@ export const telegramImportQueueHandler = (logger: NestableLogger): QueueHandler
         order,
         url: stickerUrl,
         deleteUrl,
+        perceptualHash,
       },
     });
 
@@ -359,9 +403,8 @@ export const telegramImportQueueHandler = (logger: NestableLogger): QueueHandler
 
       const liveTelegramStickers = await tx.telegramSticker.findMany({
         where: { telegramPackId: telegramPack.id, deletedAt: null },
-        select: { id: true },
+        select: { id: true, emoji: true, perceptualHash: true },
       });
-      const liveTelegramStickerIds = new Set(liveTelegramStickers.map(ts => ts.id));
       const staleTelegramStickerIds = staleTelegramStickers.map(s => s.id);
 
       // If this Telegram pack already has a published (public) copy, seed brand-new
@@ -379,6 +422,28 @@ export const telegramImportQueueHandler = (logger: NestableLogger): QueueHandler
         : [];
       const publishedByTelegramStickerId = new Map(publishedStickers.map(s => [s.telegramStickerId as string, s]));
 
+      // Existing tagged stickers whose image hashes can seed tags for brand-new
+      // stickers in this import (duplicate images re-uploaded under another sticker id)
+      const tagSources: StickerTagSource[] = createTelegramStickerRecords.length === 0
+        ? []
+        : await tx.sticker.findMany({
+          where: {
+            deletedAt: null,
+            name: { not: '' },
+            telegramStickerId: { not: null },
+            telegramSticker: { perceptualHash: { not: null } },
+            pack: { deletedAt: null },
+          },
+          select: {
+            id: true,
+            name: true,
+            createdBy: true,
+            updatedAt: true,
+            telegramSticker: { select: { perceptualHash: true } },
+            pack: { select: { public: true, createdBy: true } },
+          },
+        });
+
       // Every user's view of this Telegram pack mirrors the shared rows
       const subscriberPacks = await tx.pack.findMany({
         where: { telegramPackId: telegramPack.id, deletedAt: null },
@@ -392,15 +457,23 @@ export const telegramImportQueueHandler = (logger: NestableLogger): QueueHandler
         const rowsByTelegramStickerId = new Map(existingRows.map(row => [row.telegramStickerId as string, row]));
 
         let newStickerCount = 0;
-        for (const telegramStickerId of liveTelegramStickerIds) {
+        for (const telegramSticker of liveTelegramStickers) {
+          const telegramStickerId = telegramSticker.id;
           const row = rowsByTelegramStickerId.get(telegramStickerId);
           if (!row) {
             const publishedSticker = publishedByTelegramStickerId.get(telegramStickerId);
             const publishedTagNames = publishedSticker?.tags.map(link => link.tag.name) ?? [];
-            const stickerTagsCreate = getStickerTagsNestedCreate(publishedTagNames);
+            const reusedTagNames = publishedSticker
+              ? null
+              : findReusableStickerTags(telegramSticker.perceptualHash, tagSources, { createdBy: subscriberPack.createdBy });
+            const stickerTagNames = publishedSticker
+              ? publishedTagNames
+              : reusedTagNames ?? getEmojiTags(telegramSticker.emoji);
+            const stickerName = publishedSticker?.name ?? stickerTagNames.join(',');
+            const stickerTagsCreate = getStickerTagsNestedCreate(stickerTagNames);
             const created = await tx.sticker.create({
               data: {
-                name: publishedSticker?.name ?? '',
+                name: stickerName,
                 description: null,
                 packId: subscriberPack.id,
                 createdBy: subscriberPack.createdBy,
@@ -413,12 +486,34 @@ export const telegramImportQueueHandler = (logger: NestableLogger): QueueHandler
             if (subscriberPack.id === packId) {
               newInitiatingPackStickerIds.push(created.id);
             }
-          } else if (row.deletedAt !== null) {
-            // Restored on Telegram: bring the user's row (and their label) back
-            await tx.sticker.update({
-              where: { id: row.id },
-              data: { deletedAt: null, deletedBy: null },
-            });
+          } else {
+            if (row.deletedAt !== null) {
+              // Restored on Telegram: bring the user's row (and their label) back
+              await tx.sticker.update({
+                where: { id: row.id },
+                data: { deletedAt: null, deletedBy: null },
+              });
+            }
+            const emojiRefresh = emojiRefreshes.get(telegramStickerId);
+            if (emojiRefresh) {
+              const oldAutoName = getEmojiTags(emojiRefresh.oldEmoji).join(',');
+              // Only replace labels the importer itself derived from the old emoji;
+              // user-written labels are left alone.
+              if (oldAutoName.length > 0 && row.name === oldAutoName) {
+                const newTagNames = getEmojiTags(emojiRefresh.newEmoji);
+                const newTagsCreate = getStickerTagsNestedCreate(newTagNames);
+                await tx.sticker.update({
+                  where: { id: row.id },
+                  data: {
+                    name: newTagNames.join(','),
+                    tags: {
+                      deleteMany: {},
+                      ...(newTagsCreate ?? {}),
+                    },
+                  },
+                });
+              }
+            }
           }
         }
 

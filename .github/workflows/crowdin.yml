@@ -57,19 +57,15 @@ jobs:
           api="https://api.crowdin.com/api/v2/projects/$CROWDIN_PROJECT_ID"
           auth="Authorization: Bearer $CROWDIN_PERSONAL_TOKEN"
           echo '--- project ---'
-          curl -sS -H "$auth" "$api" | jq '{name: .data.name, sourceLanguageId: .data.sourceLanguageId, targetLanguageIds: .data.targetLanguageIds}'
-          echo '--- languages ---'
-          curl -sS -H "$auth" "$api/languages?limit=500" | jq -r '.data[].data | "\(.id)\t\(.locale)\t\(.twoLettersCode)"'
+          curl -sS -H "$auth" "$api" | jq '{name: .data.name, sourceLanguageId: .data.sourceLanguageId, targetLanguageIds: .data.targetLanguageIds}' || true
           echo '--- branches ---'
-          curl -sS -H "$auth" "$api/branches?limit=100" | jq -r '.data[].data | "\(.id)\t\(.name)"'
+          curl -sS -H "$auth" "$api/branches?limit=100" | tee /tmp/branches.json | jq -r '.data[]?.data | "\(.id)\t\(.name)"' || true
           echo '--- files ---'
-          curl -sS -H "$auth" "$api/files?limit=100" | jq -r '.data[].data | "\(.id)\t\(.branchId)\t\(.path)"'
-          branch_id=$(curl -sS -H "$auth" "$api/branches?limit=100" | jq -r '.data[].data | select(.name=="main") | .id' | head -n1)
-          file_id=$(curl -sS -H "$auth" "$api/files?limit=100" | jq -r '.data[].data | select(.branchId=='"$branch_id"') | .id' | head -n1)
+          curl -sS -H "$auth" "$api/files?limit=100" | tee /tmp/files.json | jq -r '.data[]?.data | "\(.id)\t\(.branchId)\t\(.path)"' || true
+          branch_id=$(jq -r '.data[]?.data | select(.name=="main") | .id' /tmp/branches.json | head -n1)
+          file_id=$(jq -r '.data[]?.data | select(.branchId=='"${branch_id:-null}"') | .id' /tmp/files.json | head -n1)
           echo "--- strings for branch=$branch_id file=$file_id ---"
-          curl -sS -H "$auth" "$api/strings?limit=500&branchId=$branch_id&fileId=$file_id" > /tmp/strings.json
-          jq -r '.data[].data | select(.key | test("nameLabel|nameDescription|importedSuggested|importedStickerNote")) | "\(.id)\t\(.key)\t\(.text)"' /tmp/strings.json
-          hu_lang=$(curl -sS -H "$auth" "$api/languages?limit=500" | jq -r '.data[].data | select(.locale=="hu" or .locale=="hu-HU") | .id' | head -n1)
-          ids=$(jq -r '.data[].data | select(.key | test("nameLabel|nameDescription|importedSuggested|importedStickerNote")) | .id' /tmp/strings.json | paste -sd, -)
-          echo "--- hu translations lang=$hu_lang ids=$ids ---"
-          curl -sS -H "$auth" "$api/translations?limit=500&languageId=$hu_lang&stringIds=$ids" | jq -r '.data[]? | .data | "\(.stringId)\t\(.text)\t\(.approvalStatus // .status // "")"'
+          curl -sS -H "$auth" "$api/strings?limit=500&branchId=$branch_id&fileId=$file_id" | tee /tmp/strings.json | jq -r '.data[]?.data | select(.key | test("nameLabel|nameDescription|importedSuggested|importedStickerNote")) | "\(.id)\t\(.key)\t\(.text)"' || true
+          ids=$(jq -r '.data[]?.data | select(.key | test("nameLabel|nameDescription|importedSuggested|importedStickerNote")) | .id' /tmp/strings.json | paste -sd, -)
+          echo "--- hu translations ids=$ids ---"
+          curl -sS -H "$auth" "$api/translations?limit=500&languageId=hu&stringIds=$ids" | tee /tmp/translations.json | jq -r '.data[]?.data | "\(.stringId)\t\(.text)\t\(.approvalStatus // .status // "")"' || true

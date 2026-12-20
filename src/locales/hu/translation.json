@@ -128,8 +128,8 @@
       },
       "components": {
         "createStickerModalTitle": "Sticker részletei",
-        "nameLabel": "Matrica címkéi",
-        "nameDescription": "Adj meg vesszővel elválasztott címkéket a matricához. A szóközök _ karakterré alakulnak, a keresés pedig a címkék kezdetére illeszkedik.",
+        "nameLabel": "Sticker tags",
+        "nameDescription": "Enter comma-separated tags for the sticker. Spaces are replaced with underscores and search matches tag prefixes.",
         "altLabel": "Matrica leírása",
         "altDescription": "Megadhatsz egy hosszabb leírást a matricának, ami leírja, mi látható a képen",
         "fileLabel": "Matrica fájl",
@@ -192,9 +192,9 @@
       "components": {
         "editStickerMetadataModalTitle": "A(z) {{name}} matrica szerkesztése",
         "importedStickerNote": "This sticker was imported from Telegram, so its emojis, position and image are managed by the import and cannot be changed here.",
-        "importedNameLabel": "Matrica címkéi (opcionális)",
-        "importedNameDescription": "Opcionális, vesszővel elválasztott címkék, hogy könnyebben megtaláld ezt a matricát. Hagyd üresen, ha csak emoji és pozíció alapján szeretnéd keresni.",
-        "importedSuggestedNameDescription": "A matrica Telegram emojijából származó javasolt címkék előre ki vannak töltve. Módosítsd vagy töröld őket mentés előtt, illetve hagyd üresen, ha csak emoji és pozíció alapján szeretnéd keresni.",
+        "importedNameLabel": "Sticker tags (optional)",
+        "importedNameDescription": "Optional comma-separated tags to make this sticker easier to find. Leave blank to search only by emoji and position.",
+        "importedSuggestedNameDescription": "Suggested tags from this sticker's Telegram emoji are pre-filled. Adjust or clear them before saving, or leave blank to search only by emoji and position.",
         "ratingChoiceLabel": "Matrica tartalmi besorolása",
         "ratingChoiceDescription": "Felülbírálja a csomag tartalmi besorolását, kizárólag ennél a matricánál.",
         "ratingDefaultLabel": "Csomag alapértelmezés",

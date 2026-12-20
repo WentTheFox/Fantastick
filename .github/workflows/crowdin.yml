@@ -65,13 +65,13 @@ jobs:
           branch_id=$(jq -r '.data[]?.data | select(.name=="main") | .id' /tmp/branches.json | head -n1)
           file_id=$(jq -r '.data[]?.data | select(.branchId=='"${branch_id:-null}"') | .id' /tmp/files.json | head -n1)
           echo "--- strings for branch=$branch_id file=$file_id ---"
-          curl -sS -H "$auth" "$api/strings?limit=500&branchId=$branch_id&fileId=$file_id" | tee /tmp/strings.json | jq -r '.data[]?.data | select(.key | test("nameLabel|nameDescription|importedSuggested|importedStickerNote")) | "\(.id)\t\(.key)\t\(.text)"' || true
-          echo "--- raw strings ---"
-          head -c 1500 /tmp/strings.json || true
+          curl -sS -H "$auth" "$api/strings?limit=500&fileId=$file_id" > /tmp/strings.json
+          jq -r '.data[]? | .data | select(.key | test("nameLabel|nameDescription|importedSuggested|importedStickerNote")) | "\(.id)\t\(.key)\t\(.text)"' /tmp/strings.json || true
+          head -c 500 /tmp/strings.json || true
           echo
           ids=$(jq -r '.data[]?.data | select(.key | test("nameLabel|nameDescription|importedSuggested|importedStickerNote")) | .id' /tmp/strings.json | paste -sd, -)
           echo "--- hu translations ids=$ids ---"
-          curl -sS -H "$auth" "$api/translations?limit=500&languageId=hu&stringIds=$ids" | tee /tmp/translations.json | jq -r '.data[]?.data | "\(.stringId)\t\(.text)\t\(.approvalStatus // .status // "")"' || true
+          curl -sS -H "$auth" "$api/languages/hu/translations?limit=500&fileId=$file_id&stringIds=$ids" | tee /tmp/translations.json | jq -r '.data[]? | .data | "\(.stringId)\t\(.text // .translation // "")\t\(.approvalStatus // .status // "")"' || true
           echo "--- raw translations ---"
           head -c 1500 /tmp/translations.json || true
           echo

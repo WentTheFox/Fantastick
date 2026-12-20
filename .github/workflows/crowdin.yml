@@ -77,5 +77,13 @@ jobs:
           curl -sS -H "$auth" "$api/approvals?limit=500&languageId=hu&fileId=$file_id" > /tmp/approvals.json
           jq -r '[.data[]?.data | .stringId] | length' /tmp/approvals.json || true
           jq -r '.data[]? | .data | select(.stringId==3038 or .stringId==6415 or .stringId==8725 or .stringId==8727 or .stringId==8733) | "\(.stringId)\t\(.translationId)"' /tmp/approvals.json || true
-          head -c 500 /tmp/approvals.json || true
+          echo "--- direct export build ---"
+          curl -sS -X POST -H "$auth" -H 'Content-Type: application/json' -d '{"targetLanguageId":"hu"}' "$api/translations/builds/files/$file_id" > /tmp/build.json
+          cat /tmp/build.json || true
           echo
+          url=$(jq -r '.data.url // empty' /tmp/build.json)
+          if [ -n "$url" ]; then
+            curl -sSL "$url" -o /tmp/export.zip
+            unzip -l /tmp/export.zip || true
+            unzip -p /tmp/export.zip | grep -ao 'Matrica címkéi[^"]*\|Sticker tags[^"]*\|importedSuggested[^,]*' | head -20 || true
+          fi

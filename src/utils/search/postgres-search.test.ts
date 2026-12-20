@@ -53,6 +53,18 @@ describe('searchStickersInPostgres', () => {
     expect(result.map(match => match.displayName)).toEqual(['👋#3 wave']);
   });
 
+  it('uses the plain Telegram pack title as the pack label', async () => {
+    const { db, context } = buildContext();
+    db.sticker.findMany.mockResolvedValue([{
+      ...row('t', 'wave', 0),
+      pack: { name: '', telegramPack: { title: '@AldebaranEclipse' } },
+    }]);
+
+    const result = await searchStickersInPostgres(context, interaction);
+
+    expect(result.map(match => match.packDisplayName)).toEqual(['@AldebaranEclipse']);
+  });
+
   it('resolves a full autocomplete label, with name: prefix and pack suffix', async () => {
     const { db, context } = buildContext();
     db.sticker.findMany.mockResolvedValue([row('t', 'dbleki, chuckle', 52, { emoji: '🤭', order: 52 }), row('u', 'other', 0)]);

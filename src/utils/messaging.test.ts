@@ -4,9 +4,27 @@ import {
   EmbedTextData,
   findEmbedsTextFields,
   findTextComponentContentsRecursively,
+  truncateToMaximumLength,
 } from './messaging.js';
 
 describe('messaging', () => {
+  describe('truncateToMaximumLength', () => {
+    it('should leave strings within the limit untouched', () => {
+      expect(truncateToMaximumLength('short', 5)).toEqual('short');
+    });
+
+    it('should truncate and append an ellipsis without exceeding the limit', () => {
+      const result = truncateToMaximumLength('Delete pack @AldebaranEclipse', 10);
+
+      expect(result).toEqual('Delete pa…');
+      expect(result.length).toBeLessThanOrEqual(10);
+    });
+
+    it('should return only an ellipsis for a maximum length of one', () => {
+      expect(truncateToMaximumLength('abc', 1)).toEqual('…');
+    });
+  });
+
   const text1 = 'text1';
   const text2 = 'text2';
   const text3 = 'text3';

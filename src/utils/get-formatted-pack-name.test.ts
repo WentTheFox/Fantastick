@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EmojiCharacters } from '../constants/emoji-characters.js';
-import { getFormattedPackName, getPackDisplayName } from './get-formatted-pack-name.js';
+import { getFormattedPackName, getPackDisplayName, getPackPlainName } from './get-formatted-pack-name.js';
 
 describe('getPackDisplayName', () => {
   it('should use the pack name for regular packs', () => {
@@ -9,6 +9,20 @@ describe('getPackDisplayName', () => {
 
   it('should use the Telegram title for imported packs', () => {
     expect(getPackDisplayName({ name: '', telegramPack: { title: 'Telegram Title' } })).toEqual('Telegram Title');
+  });
+
+  it('should expand Telegram handles to links in markdown', () => {
+    expect(getPackDisplayName({ name: '', telegramPack: { title: '@ExampleUser\'s pack' } })).toEqual('[@ExampleUser](https://t.me/ExampleUser)\'s pack');
+  });
+});
+
+describe('getPackPlainName', () => {
+  it('should use the pack name for regular packs', () => {
+    expect(getPackPlainName({ name: 'My Pack', telegramPack: null })).toEqual('My Pack');
+  });
+
+  it('should keep Telegram handles plain for imported packs', () => {
+    expect(getPackPlainName({ name: '', telegramPack: { title: '@ExampleUser\'s pack' } })).toEqual('@ExampleUser\'s pack');
   });
 });
 
@@ -56,5 +70,14 @@ describe('getFormattedPackName', () => {
       nsfw: false,
       telegramPack: { title: '@ExampleUser\'s sticker stash' },
     })).toEqual(`${EmojiCharacters.LOCKED} ${EmojiCharacters.PAPER_PLANE} [@ExampleUser](<https://t.me/ExampleUser>)'s sticker stash`);
+  });
+
+  it('should keep usernames plain when markdown is disabled', () => {
+    expect(getFormattedPackName({
+      name: '',
+      public: false,
+      nsfw: false,
+      telegramPack: { title: '@ExampleUser\'s sticker stash' },
+    }, { escapeUrls: false, markdown: false })).toEqual(`${EmojiCharacters.LOCKED} ${EmojiCharacters.PAPER_PLANE} @ExampleUser's sticker stash`);
   });
 });

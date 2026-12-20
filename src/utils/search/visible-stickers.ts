@@ -1,7 +1,7 @@
 import { Prisma } from '../../generated/prisma/client.js';
 import { StickerWhereInput } from '../../generated/prisma/models/Sticker.js';
 import { getAvailablePackWhere } from '../find-available-sticker-packs.js';
-import { getPackDisplayName } from '../get-formatted-pack-name.js';
+import { getPackPlainName } from '../get-formatted-pack-name.js';
 import { getFormattedStickerName } from '../get-formatted-sticker-name.js';
 import { getNonNsfwStickerFilter } from '../get-non-nsfw-sticker-filter.js';
 
@@ -61,7 +61,7 @@ export const toStickerSearchMatch = (sticker: VisibleSticker): StickerSearchMatc
   packId: sticker.packId,
   order: sticker.order,
   displayName: getFormattedStickerName(sticker),
-  packDisplayName: getPackDisplayName(sticker.pack),
+  packDisplayName: getPackPlainName(sticker.pack),
 });
 
 /**

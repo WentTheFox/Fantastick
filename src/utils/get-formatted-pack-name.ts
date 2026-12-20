@@ -10,15 +10,25 @@ export type PackNameSource = Pick<Pack, 'name'> & {
 
 export type FormattablePack = PackNameSource & Pick<Pack, 'public' | 'nsfw'>;
 
-export const getPackDisplayName = (pack: PackNameSource) => pack.telegramPack !== null
-  ? pack.telegramPack.title.replace(/(@([a-z_\d]+))/ig, '[$1](https://t.me/$2)')
+export const getPackPlainName = (pack: PackNameSource) => pack.telegramPack !== null
+  ? pack.telegramPack.title
   : pack.name;
 
-// `escapeUrls` guards against Discord auto-embedding a link when the name is
-// posted as raw message text; pass false where that can't happen (autocomplete
-// choices, or text already wrapped in a code span) to avoid literal <> showing up.
-export const getFormattedPackName = (pack: FormattablePack, escapeUrls = true) => {
+export const getPackDisplayName = (pack: PackNameSource) => getPackPlainName(pack)
+  .replace(/(@([a-z_\d]+))/ig, '[$1](https://t.me/$2)');
+
+interface FormatPackNameOptions {
+  // `escapeUrls` guards against Discord auto-embedding a link when the name is
+  // posted as raw message text; pass false where that can't happen (autocomplete
+  // choices, or text already wrapped in a code span) to avoid literal <> showing up.
+  escapeUrls?: boolean;
+  // Autocomplete choices and other plain-text contexts don't render markdown, so
+  // turning Telegram handles into links would show the raw markdown syntax.
+  markdown?: boolean;
+}
+
+export const getFormattedPackName = (pack: FormattablePack, { escapeUrls = true, markdown = true }: FormatPackNameOptions = {}) => {
   const importedPrefix = pack.telegramPack !== null ? `${EmojiCharacters.PAPER_PLANE} ` : '';
-  const displayName = getPackDisplayName(pack);
+  const displayName = markdown ? getPackDisplayName(pack) : getPackPlainName(pack);
   return `${getPackVisibilityEmoji(pack)} ${importedPrefix}${escapeUrls ? wrapUrlsInAngleBrackets(displayName) : displayName}${getPackNsfwEmoji(pack)}`;
 };

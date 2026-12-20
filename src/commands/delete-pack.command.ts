@@ -3,7 +3,7 @@ import { MODAL_TITLE_MAX_LENGTH } from '../constants/discord-limits.js';
 import { BotChatInputCommand, BotModalId } from '../types/bot-interaction.js';
 import { DeletePackCommandOptionName } from '../types/command-option-names.js';
 import { getPackNameAutocompleteHandler } from '../utils/autocomplete/pack-name.autocomplete.js';
-import { getFormattedPackName, getPackDisplayName } from '../utils/get-formatted-pack-name.js';
+import { getFormattedPackName, getPackPlainName } from '../utils/get-formatted-pack-name.js';
 import { interactionReply } from '../utils/interaction-reply.js';
 import { truncateToMaximumLength, updateOrCreateUser } from '../utils/messaging.js';
 import { deletePackModalHandler } from './modal-handlers/delete-pack.modal-handler.js';
@@ -44,7 +44,7 @@ export const deletePackCommand: BotChatInputCommand<'delete-pack'> = {
 
     await interaction.showModal({
       customId: `${BotModalId.DELETE_PACK}:${pack.id}`,
-      title: truncateToMaximumLength(t('commands.delete-pack.components.deletePackModalTitle', { name: getPackDisplayName(pack) }), MODAL_TITLE_MAX_LENGTH),
+      title: truncateToMaximumLength(t('commands.delete-pack.components.deletePackModalTitle', { name: getPackPlainName(pack) }), MODAL_TITLE_MAX_LENGTH),
       components: [
         {
           type: ComponentType.TextDisplay,

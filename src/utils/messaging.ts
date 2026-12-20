@@ -138,7 +138,11 @@ export const updateOrCreateUser = (context: { db: PrismaClient }, interaction: P
   });
 };
 
-export const truncateToMaximumLength = (str: string, maxLength: number) => str.length > maxLength ? `${str.substring(0, maxLength)}…` : str;
+export const truncateToMaximumLength = (str: string, maxLength: number) => {
+  if (str.length <= maxLength) return str;
+  if (maxLength <= 0) return '';
+  return `${str.substring(0, maxLength - 1)}…`;
+};
 
 interface ModalCustomIdSegments {
   modalId: string,

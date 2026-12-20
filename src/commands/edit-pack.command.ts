@@ -6,7 +6,7 @@ import { packNameOptionMeta } from '../options/metadata/pack-name.option-meta.js
 import { BotChatInputCommand, BotModalId } from '../types/bot-interaction.js';
 import { EditPackCommandOptionName } from '../types/command-option-names.js';
 import { getPackNameAutocompleteHandler } from '../utils/autocomplete/pack-name.autocomplete.js';
-import { getPackDisplayName } from '../utils/get-formatted-pack-name.js';
+import { getPackPlainName } from '../utils/get-formatted-pack-name.js';
 import { getPackNsfwEmoji } from '../utils/get-pack-nsfw-emoji.js';
 import { getPackVisibilityEmoji } from '../utils/get-pack-visibility-emoji.js';
 import { interactionReply } from '../utils/interaction-reply.js';
@@ -49,7 +49,7 @@ export const editPackCommand: BotChatInputCommand<'edit-pack'> = {
 
     await interaction.showModal({
       customId: `${BotModalId.EDIT_PACK}:${pack.id}`,
-      title: truncateToMaximumLength(t('commands.edit-pack.components.editPackModalTitle', { name: getPackDisplayName(pack) }), MODAL_TITLE_MAX_LENGTH),
+      title: truncateToMaximumLength(t('commands.edit-pack.components.editPackModalTitle', { name: getPackPlainName(pack) }), MODAL_TITLE_MAX_LENGTH),
       components: [
         // Imported pack names come from Telegram and cannot be edited here
         ...(pack.telegramPackId !== null ? [

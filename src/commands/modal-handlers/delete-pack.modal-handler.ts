@@ -2,7 +2,7 @@ import { MessageFlags } from 'discord-api-types/v10';
 import { EmojiCharacters } from '../../constants/emoji-characters.js';
 import { ModalHandler } from '../../types/bot-interaction.js';
 import { deleteStickerFile } from '../../utils/delete-sticker-file.js';
-import { getPackDisplayName } from '../../utils/get-formatted-pack-name.js';
+import { getPackPlainName } from '../../utils/get-formatted-pack-name.js';
 import { interactionReply } from '../../utils/interaction-reply.js';
 import { updateOrCreateUser } from '../../utils/messaging.js';
 
@@ -63,7 +63,7 @@ export const deletePackModalHandler: ModalHandler = async (interaction, context,
 
   await interactionReply(context, interaction, {
     content: `${EmojiCharacters.GREEN_CHECK} ${t('commands.delete-pack.responses.deleted', {
-      name: `\`${getPackDisplayName(pack)}\``,
+      name: `\`${getPackPlainName(pack)}\``,
     })}`,
     flags: MessageFlags.Ephemeral,
   });

@@ -5,7 +5,7 @@ import {
   packNameOptionMeta,
 } from '../../options/metadata/pack-name.option-meta.js';
 import { ModalHandler } from '../../types/bot-interaction.js';
-import { getPackDisplayName } from '../../utils/get-formatted-pack-name.js';
+import { getPackPlainName } from '../../utils/get-formatted-pack-name.js';
 import { getPackVisibilityEmoji } from '../../utils/get-pack-visibility-emoji.js';
 import { interactionReply } from '../../utils/interaction-reply.js';
 import { collectModalSubmittedData, updateOrCreateUser } from '../../utils/messaging.js';
@@ -46,7 +46,7 @@ export const editPackModalHandler: ModalHandler = async (interaction, context, r
     return;
   }
   const packSnapshot: PackSnapshot = {
-    name: getPackDisplayName(pack),
+    name: getPackPlainName(pack),
     public: pack.public,
     nsfw: pack.nsfw,
   };
@@ -127,7 +127,7 @@ export const editPackModalHandler: ModalHandler = async (interaction, context, r
     content: [
       EmojiCharacters.GREEN_CHECK,
       getPackVisibilityEmoji(pack),
-      t('commands.edit-pack.responses.updated', { name: `\`${getPackDisplayName(pack)}\`` }),
+      t('commands.edit-pack.responses.updated', { name: `\`${getPackPlainName(pack)}\`` }),
     ].join(' '),
     flags: MessageFlags.Ephemeral,
   });

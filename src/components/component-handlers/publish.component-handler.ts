@@ -2,7 +2,7 @@ import { MessageFlags } from 'discord-api-types/v10';
 import { userMention } from 'discord.js';
 import { BotMessageComponentHandler, BotModalId } from '../../types/bot-interaction.js';
 import { getEditStickerMetadataModalContent } from '../../utils/get-edit-sticker-metadata-modal-content.js';
-import { getFormattedPackName, getPackDisplayName } from '../../utils/get-formatted-pack-name.js';
+import { getFormattedPackName, getPackPlainName } from '../../utils/get-formatted-pack-name.js';
 import {
   getPublishJumpToInvalidContent,
   getPublishStepContent,
@@ -180,7 +180,7 @@ export const publishConfirmComponentHandler: BotMessageComponentHandler = async 
   }
 
   const packSnapshot: PackSnapshot = {
-    name: getPackDisplayName(pack),
+    name: getPackPlainName(pack),
     public: pack.public,
     nsfw: pack.nsfw,
   };

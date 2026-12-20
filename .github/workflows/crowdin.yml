@@ -83,7 +83,8 @@ jobs:
           echo
           url=$(jq -r '.data.url // empty' /tmp/build.json)
           if [ -n "$url" ]; then
-            curl -sSL "$url" -o /tmp/export.zip
-            unzip -l /tmp/export.zip || true
-            unzip -p /tmp/export.zip | grep -ao 'Matrica címkéi[^"]*\|Sticker tags[^"]*\|importedSuggested[^,]*' | head -20 || true
+            curl -sSL "$url" -o /tmp/export.json
+            head -c 500 /tmp/export.json || true
+            echo
+            grep -ao 'Matrica címkéi[^"]*\|Sticker tags[^"]*\|importedSuggested[^,]*' /tmp/export.json | head -20 || true
           fi

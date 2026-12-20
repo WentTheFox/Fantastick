@@ -101,12 +101,32 @@ model Sticker {
   telegramStickerId String?          @db.Uuid
   // Tri-state rating override: null = inherit Pack.nsfw, false = force SFW, true = force NSFW
   nsfwOverride      Boolean?
+  tags              StickerTag[]
   stickerMessages   StickerMessage[] @ignore
   stickerUsage      StickerUsage[]   @ignore
 
   @@index([deletedAt])
   @@index([name])
   @@index([telegramStickerId])
+}
+
+model Tag {
+  id        String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String       @unique @db.VarChar(255)
+  createdAt DateTime     @default(now()) @db.Timestamptz(0)
+  stickers  StickerTag[]
+
+  @@index([name(ops: raw("varchar_pattern_ops"))], map: "Tag_name_prefix_idx")
+}
+
+model StickerTag {
+  sticker   Sticker @relation(fields: [stickerId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  stickerId String  @db.Uuid
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  tagId     String  @db.Uuid
+
+  @@id([stickerId, tagId])
+  @@index([tagId, stickerId])
 }
 
 enum ImportJobStatus {

@@ -13,6 +13,7 @@ import { interactionReply } from './interaction-reply.js';
 import { collectModalSubmittedData } from './messaging.js';
 import { normalizeStickerDescriptionInput } from './normalize-sticker-description-input.js';
 import { StickerSnapshot } from './post-sticker-to-feed.js';
+import { getStickerTagsNestedCreate, normalizeStickerNameInput } from './sticker-tags.js';
 
 export interface ApplyStickerMetadataEditResult {
   sticker: EditableSticker;
@@ -32,28 +33,30 @@ export const applyStickerMetadataEdit = async (
   const { t, db } = context;
   const { data } = collectModalSubmittedData(interaction, EditStickerMetadataModalCustomIds);
 
-  // Imported stickers only carry an optional user-provided label; a blank name is
+  // Imported stickers only carry optional user-provided tags; a blank label is
   // acceptable and their display name is derived from the emoji and order instead
   const isImportedSticker = sticker.telegramStickerId !== null;
-  const stickerName = isImportedSticker
+  const rawStickerName = isImportedSticker
     ? (data[EditStickerMetadataModalCustomIds.NAME_INPUT] ?? '')
     : data[EditStickerMetadataModalCustomIds.NAME_INPUT];
-  if (stickerName !== sticker.name) {
-    if (stickerName === null || (!isImportedSticker && stickerName.length < stickerNameOptionMeta.min_length)) {
+  let stickerName = sticker.name;
+  let stickerTags: string[] | null = null;
+  if (rawStickerName !== sticker.name) {
+    if (rawStickerName === null || (!isImportedSticker && rawStickerName.length < stickerNameOptionMeta.min_length)) {
       await interactionReply(context, interaction, {
         content: t('commands.edit-sticker-metadata.responses.nameTooShort'),
         flags: MessageFlags.Ephemeral,
       });
       return null;
     }
-    if (stickerName.length > stickerNameOptionMeta.max_length) {
+    if (rawStickerName.length > stickerNameOptionMeta.max_length) {
       await interactionReply(context, interaction, {
         content: t('commands.edit-sticker-metadata.responses.nameTooLong'),
         flags: MessageFlags.Ephemeral,
       });
       return null;
     }
-    const invalidChars = new Set(stickerName.match(stickerNameInvalidPattern));
+    const invalidChars = new Set(rawStickerName.match(stickerNameInvalidPattern));
     if (invalidChars.size > 0) {
       await interactionReply(context, interaction, {
         content: t('commands.edit-sticker-metadata.responses.invalidName', {
@@ -63,7 +66,24 @@ export const applyStickerMetadataEdit = async (
       });
       return null;
     }
-    if (!isImportedSticker) {
+    const normalized = normalizeStickerNameInput(rawStickerName);
+    if (!isImportedSticker && normalized.name.length < stickerNameOptionMeta.min_length) {
+      await interactionReply(context, interaction, {
+        content: t('commands.edit-sticker-metadata.responses.nameTooShort'),
+        flags: MessageFlags.Ephemeral,
+      });
+      return null;
+    }
+    if (normalized.name.length > stickerNameOptionMeta.max_length) {
+      await interactionReply(context, interaction, {
+        content: t('commands.edit-sticker-metadata.responses.nameTooLong'),
+        flags: MessageFlags.Ephemeral,
+      });
+      return null;
+    }
+    stickerName = normalized.name;
+    stickerTags = normalized.tags;
+    if (!isImportedSticker && stickerName !== sticker.name) {
       const otherStickersWithSameNameInPackCount = await db.sticker.count({
         where: {
           AND: [
@@ -90,12 +110,19 @@ export const applyStickerMetadataEdit = async (
     url: sticker.url,
     nsfwOverride: sticker.nsfwOverride,
   };
+  const stickerTagsCreate = stickerTags === null ? undefined : getStickerTagsNestedCreate(stickerTags);
   const updatedSticker = await context.db.sticker.update({
     where: { id: sticker.id },
     data: {
-      name: stickerName ?? sticker.name,
+      name: stickerName,
       description,
       nsfwOverride,
+      ...(stickerTags !== null ? {
+        tags: {
+          deleteMany: {},
+          ...(stickerTagsCreate ?? {}),
+        },
+      } : {}),
     },
     include: { pack: { include: { telegramPack: true } }, telegramSticker: true },
   });

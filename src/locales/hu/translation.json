@@ -128,8 +128,8 @@
       },
       "components": {
         "createStickerModalTitle": "Sticker részletei",
-        "nameLabel": "Matrica neve",
-        "nameDescription": "Adj meg egy nevet a matricának, hogy később könnyen tudd használni",
+        "nameLabel": "Matrica címkéi",
+        "nameDescription": "Adj meg vesszővel elválasztott címkéket a matricához. A szóközök _ karakterré alakulnak, a keresés pedig a címkék kezdetére illeszkedik.",
         "altLabel": "Matrica leírása",
         "altDescription": "Megadhatsz egy hosszabb leírást a matricának, ami leírja, mi látható a képen",
         "fileLabel": "Matrica fájl",
@@ -192,8 +192,8 @@
       "components": {
         "editStickerMetadataModalTitle": "A(z) {{name}} matrica szerkesztése",
         "importedStickerNote": "This sticker was imported from Telegram, so its emojis, position and image are managed by the import and cannot be changed here.",
-        "importedNameLabel": "Sticker name (optional)",
-        "importedNameDescription": "Optional name to make this sticker easier to find. Leave blank to search only by emoji and position.",
+        "importedNameLabel": "Matrica címkéi (opcionális)",
+        "importedNameDescription": "Opcionális, vesszővel elválasztott címkék, hogy könnyebben megtaláld ezt a matricát. Hagyd üresen, ha csak emoji és pozíció alapján szeretnéd keresni.",
         "ratingChoiceLabel": "Matrica tartalmi besorolása",
         "ratingChoiceDescription": "Felülbírálja a csomag tartalmi besorolását, kizárólag ennél a matricánál.",
         "ratingDefaultLabel": "Csomag alapértelmezés",

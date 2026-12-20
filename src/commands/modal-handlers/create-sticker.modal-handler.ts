@@ -13,6 +13,7 @@ import { collectModalSubmittedData, updateOrCreateUser } from '../../utils/messa
 import { normalizeStickerDescriptionInput } from '../../utils/normalize-sticker-description-input.js';
 import { parseRatingOption } from '../../constants/edit-sticker-modal-fields.js';
 import { postStickerToFeed } from '../../utils/post-sticker-to-feed.js';
+import { getStickerTagsNestedCreate, normalizeStickerNameInput } from '../../utils/sticker-tags.js';
 
 export enum CreateStickerModalCustomIds {
   NAME_INPUT = 'nameInput',
@@ -54,10 +55,35 @@ export const createStickerModalHandler: ModalHandler = async (interaction, conte
     indexedAttachments,
     data,
   } = collectModalSubmittedData(interaction, CreateStickerModalCustomIds);
-  const stickerName = data[CreateStickerModalCustomIds.NAME_INPUT];
-  if (stickerName == null || stickerName.length < stickerNameOptionMeta.min_length) {
+  const rawStickerName = data[CreateStickerModalCustomIds.NAME_INPUT];
+  if (rawStickerName == null || rawStickerName.length < stickerNameOptionMeta.min_length) {
     await interactionReply(context, interaction, {
-      content: t('commands.create-sticker.responses.nameTooShot'),
+      content: t('commands.create-sticker.responses.nameTooShort'),
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+  if (rawStickerName.length > stickerNameOptionMeta.max_length) {
+    await interactionReply(context, interaction, {
+      content: t('commands.create-sticker.responses.nameTooLong'),
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+  const invalidChars = new Set(rawStickerName.match(stickerNameInvalidPattern));
+  if (invalidChars.size > 0) {
+    await interactionReply(context, interaction, {
+      content: t('commands.create-sticker.responses.invalidName', {
+        chars: '```\n' + Array.from(invalidChars).join('') + '\n```',
+      }),
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+  const { tags: stickerTags, name: stickerName } = normalizeStickerNameInput(rawStickerName);
+  if (stickerName.length < stickerNameOptionMeta.min_length) {
+    await interactionReply(context, interaction, {
+      content: t('commands.create-sticker.responses.nameTooShort'),
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -65,16 +91,6 @@ export const createStickerModalHandler: ModalHandler = async (interaction, conte
   if (stickerName.length > stickerNameOptionMeta.max_length) {
     await interactionReply(context, interaction, {
       content: t('commands.create-sticker.responses.nameTooLong'),
-      flags: MessageFlags.Ephemeral,
-    });
-    return;
-  }
-  const invalidChars = new Set(stickerName.match(stickerNameInvalidPattern));
-  if (invalidChars.size > 0) {
-    await interactionReply(context, interaction, {
-      content: t('commands.create-sticker.responses.invalidName', {
-        chars: '```\n' + Array.from(invalidChars).join('') + '\n```',
-      }),
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -158,6 +174,7 @@ export const createStickerModalHandler: ModalHandler = async (interaction, conte
   const order = await db.sticker.count({ where: { packId: userPack.id } });
   const nsfwOverride = parseRatingOption(data[CreateStickerModalCustomIds.RATING_INPUT]);
   const description = normalizeStickerDescriptionInput(data[CreateStickerModalCustomIds.ALT_INPUT]);
+  const stickerTagsCreate = getStickerTagsNestedCreate(stickerTags);
   const sticker = await context.db.sticker.create({
     data: {
       id: stickerId,
@@ -169,6 +186,7 @@ export const createStickerModalHandler: ModalHandler = async (interaction, conte
       createdBy: user.id,
       order,
       nsfwOverride,
+      ...(stickerTagsCreate ? { tags: stickerTagsCreate } : {}),
     },
     include: { telegramSticker: true },
   });

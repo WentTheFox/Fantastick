@@ -28,6 +28,7 @@ import { mapStickersToGalleryItems } from '../../utils/map-stickers-to-gallery-i
 import { emoji } from '../../utils/messaging.js';
 import { resolveStickerNsfw } from '../../utils/resolve-sticker-nsfw.js';
 import { rest } from '../../utils/rest.js';
+import { getStickerTagsNestedCreate } from '../../utils/sticker-tags.js';
 import { streamToBuffer } from '../../utils/stream-to-buffer.js';
 import { deleteUploadedFile } from '../../utils/upload-api.js';
 import {
@@ -373,6 +374,7 @@ export const telegramImportQueueHandler = (logger: NestableLogger): QueueHandler
       const publishedStickers = publishedPack
         ? await tx.sticker.findMany({
           where: { packId: publishedPack.id, telegramStickerId: { not: null }, deletedAt: null },
+          include: { tags: { select: { tag: { select: { name: true } } } } },
         })
         : [];
       const publishedByTelegramStickerId = new Map(publishedStickers.map(s => [s.telegramStickerId as string, s]));
@@ -394,6 +396,8 @@ export const telegramImportQueueHandler = (logger: NestableLogger): QueueHandler
           const row = rowsByTelegramStickerId.get(telegramStickerId);
           if (!row) {
             const publishedSticker = publishedByTelegramStickerId.get(telegramStickerId);
+            const publishedTagNames = publishedSticker?.tags.map(link => link.tag.name) ?? [];
+            const stickerTagsCreate = getStickerTagsNestedCreate(publishedTagNames);
             const created = await tx.sticker.create({
               data: {
                 name: publishedSticker?.name ?? '',
@@ -402,6 +406,7 @@ export const telegramImportQueueHandler = (logger: NestableLogger): QueueHandler
                 createdBy: subscriberPack.createdBy,
                 telegramStickerId,
                 nsfwOverride: publishedSticker?.nsfwOverride ?? null,
+                ...(stickerTagsCreate ? { tags: stickerTagsCreate } : {}),
               },
             });
             newStickerCount++;

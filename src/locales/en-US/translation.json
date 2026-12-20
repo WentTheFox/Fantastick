@@ -128,8 +128,8 @@
       },
       "components": {
         "createStickerModalTitle": "Sticker details",
-        "nameLabel": "Sticker name",
-        "nameDescription": "Enter a name for the sticker to make it easier to use later",
+        "nameLabel": "Sticker tags",
+        "nameDescription": "Enter comma-separated tags for the sticker. Spaces are replaced with underscores and search matches tag prefixes.",
         "altLabel": "Sticker description",
         "altDescription": "Enter an optional, longer description for the sticker which describes what is on the image",
         "fileLabel": "Sticker file",
@@ -192,8 +192,8 @@
       "components": {
         "editStickerMetadataModalTitle": "Edit sticker {{name}}",
         "importedStickerNote": "This sticker was imported from Telegram, so its emojis, position and image are managed by the import and cannot be changed here.",
-        "importedNameLabel": "Sticker name (optional)",
-        "importedNameDescription": "Optional name to make this sticker easier to find. Leave blank to search only by emoji and position.",
+        "importedNameLabel": "Sticker tags (optional)",
+        "importedNameDescription": "Optional comma-separated tags to make this sticker easier to find. Leave blank to search only by emoji and position.",
         "ratingChoiceLabel": "Sticker content rating",
         "ratingChoiceDescription": "Overrides the pack's content rating for this sticker only.",
         "ratingDefaultLabel": "Pack default",

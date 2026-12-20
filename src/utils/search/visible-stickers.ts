@@ -75,6 +75,17 @@ export const matchesSearchQuery = (match: Pick<StickerSearchMatch, 'displayName'
 );
 
 /**
+ * Queries that refer to the rendered sticker rather than a tag prefix: Telegram emoji/position
+ * references and full autocomplete labels (including emoji) pasted back as free text. These
+ * fall back to matching the display name and pack suffix instead of the tag index.
+ */
+export const isStickerDisplayQuery = (normalizedQuery: string) => (
+  /[^\x20-\x7E]/.test(normalizedQuery)
+  || (normalizedQuery.includes(' (') && normalizedQuery.endsWith(')'))
+  || /#\d+/.test(normalizedQuery)
+);
+
+/**
  * The single ranking every search path uses: the caller's most-used stickers first, then by
  * sticker order, then by id. The id tiebreak makes the order total, so equal candidates can
  * never come out differently between paths (or between runs).

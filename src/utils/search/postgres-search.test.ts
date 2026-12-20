@@ -18,12 +18,30 @@ const buildContext = (usageRows: { stickerId: string; count: number }[] = []) =>
 };
 
 describe('searchStickersInPostgres', () => {
-  it('filters by query against the display name, case-insensitively', async () => {
-    const { context } = buildContext();
+  it('filters by normalised tag prefixes, requiring every comma-separated tag', async () => {
+    const { db, context } = buildContext();
 
-    const result = await searchStickersInPostgres(context, interaction, { query: ' AP ' });
+    await searchStickersInPostgres(context, interaction, { query: ' HAPPY CAT, Fun ' });
 
-    expect(result.map(match => match.id)).toEqual(['a', 'b']);
+    expect(db.sticker.findMany.mock.calls[0][0].where).toMatchObject({
+      AND: [
+        { tags: { some: { tag: { name: { startsWith: 'happy\\_cat' } } } } },
+        { tags: { some: { tag: { name: { startsWith: 'fun' } } } } },
+      ],
+    });
+  });
+
+  it('escapes LIKE wildcards in tag prefixes', async () => {
+    const { db, context } = buildContext();
+
+    await searchStickersInPostgres(context, interaction, { query: '100%, a\\b' });
+
+    expect(db.sticker.findMany.mock.calls[0][0].where).toMatchObject({
+      AND: [
+        { tags: { some: { tag: { name: { startsWith: '100\\%' } } } } },
+        { tags: { some: { tag: { name: { startsWith: 'a\\\\b' } } } } },
+      ],
+    });
   });
 
   it('matches the Telegram emoji prefix of imported stickers', async () => {
@@ -37,9 +55,9 @@ describe('searchStickersInPostgres', () => {
 
   it('resolves a full autocomplete label, with name: prefix and pack suffix', async () => {
     const { db, context } = buildContext();
-    db.sticker.findMany.mockResolvedValue([row('t', 'dbleki/chuckle', 52, { emoji: '🤭', order: 52 }), row('u', 'other', 0)]);
+    db.sticker.findMany.mockResolvedValue([row('t', 'dbleki, chuckle', 52, { emoji: '🤭', order: 52 }), row('u', 'other', 0)]);
 
-    const result = await searchStickersInPostgres(context, interaction, { query: 'name:🤭#53 dbleki/chuckle (My pack)' });
+    const result = await searchStickersInPostgres(context, interaction, { query: 'name:🤭#53 dbleki, chuckle (My pack)' });
 
     expect(result.map(match => match.id)).toEqual(['t']);
   });

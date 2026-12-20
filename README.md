@@ -109,7 +109,7 @@ queue worker scripts through `setup/dev/with-secrets.sh`, so there is no
 ### 1) What is this sorcery?
 I created Fantastick for myself, with the sole purpose of not wanting to pay for Discord Nitro (and potentially dozens of boosts) just to be able to use the over 100 stickers I personally use on Telegram.
 
-The app uses slash commands to let you create your own sticker packs and add stickers to them by name, which you can then send to any text channel (if the server does not have the bot, permissions must allow the use of externals apps)
+The app uses slash commands to let you create your own sticker packs and add stickers to them with comma-separated tags, which you can then find by tag prefix and send to any text channel (if the server does not have the bot, permissions must allow the use of externals apps)
 
 You can create a pack using the `/create-pack` command by specifying a globally unique name, whether the pack is NSFW, and whether it should be usable by anyone (public) or just you (private).
 

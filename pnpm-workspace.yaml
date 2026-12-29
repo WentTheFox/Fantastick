@@ -9,14 +9,17 @@ minimumReleaseAgeExclude:
 #   basic-ftp (pm2 > proxy-agent > get-uri), deepmerge-ts (prisma > @prisma/config),
 #   js-yaml (pm2), mysql2 (prisma > @prisma/dev), shell-quote (concurrently),
 #   cross-spawn (foreground-child), effect (prisma > @prisma/config), ws (pm2 > @pm2/js-api)
+#   minimatch 10 (glob, nodemon, typescript-estree; only fixed in 11), semver (pm2)
 overrides:
-  basic-ftp: ^6.2.1
+  basic-ftp: ^6.2.4
   cross-spawn: 7.1.1
   deepmerge-ts: ^8.0.2
   effect: 3.22.1
   js-yaml@4: ^4.3.2
+  minimatch@10: ^11.0.8
   mysql2: ^3.25.0
   shell-quote: ^1.11.0
+  semver@7.7.2: ^7.8.6
   ws: 8.23.1
 
 allowBuilds:
